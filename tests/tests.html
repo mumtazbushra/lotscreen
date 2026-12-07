@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>lotscreen tests: running</title>
+<style>body{font:15px system-ui,Arial,sans-serif;padding:16px} .ok{color:#17633f} .bad{color:#8f1d12;font-weight:700}</style></head>
+<body>
+<h1>lotscreen tests</h1>
+<p>Open this file in a browser. Every line should say PASS.</p>
+<ul id="out"></ul>
+<p id="summary"></p>
+<script src="../data/action_levels.js"></script>
+<script src="../logic.js"></script>
+<script>
+(function () {
+  var LS = window.LotScreen, out = document.getElementById("out"), pass = 0, fail = 0;
+  function check(name, fn) {
+    var li = document.createElement("li");
+    try { fn(); li.textContent = "PASS  " + name; li.className = "ok"; pass++; }
+    catch (e) { li.textContent = "FAIL  " + name + " : " + e.message; li.className = "bad"; fail++; }
+    out.appendChild(li);
+  }
+  function eq(a, b) { if (a !== b) throw new Error("expected " + JSON.stringify(b) + ", got " + JSON.stringify(a)); }
+  function throws(fn) { var t = false; try { fn(); } catch (e) { t = true; } if (!t) throw new Error("expected an error"); }
+
+  var rows = LS.flatten(window.ACTION_LEVELS);
+  function level(doc, cat) { return rows.filter(function (r) { return r.key === doc + "|" + cat; })[0]; }
+
+  check("data: 17 levels from 3 documents", function () { eq(rows.length, 17); eq(window.ACTION_LEVELS.documents.length, 3); });
+  check("data: lead, fruits, 10 ppb, final", function () { var r = level("lead-baby-food-2025", "Fruits"); eq(r.level_ppb, 10); eq(r.status, "final"); });
+  check("data: lead, root vegetables and dry cereals, 20 ppb", function () {
+    eq(level("lead-baby-food-2025", "Single-ingredient root vegetables").level_ppb, 20); eq(level("lead-baby-food-2025", "Dry infant cereals").level_ppb, 20); });
+  check("data: cadmium draft levels 10 / 20 / 25 / 25 / 45", function () {
+    var d = "cadmium-baby-food-draft-2026";
+    eq(level(d, "Fruits").level_ppb, 10); eq(level(d, "Yogurts, puddings and custards").level_ppb, 20);
+    eq(level(d, "Single-ingredient carrots").level_ppb, 25); eq(level(d, "Single-ingredient meats").level_ppb, 25);
+    eq(level(d, "Dry infant cereals").level_ppb, 45); eq(level(d, "Fruits").status, "draft"); });
+  check("data: juice draft levels 10 and 20", function () {
+    eq(level("lead-juice-draft-2022", "Apple juice (single-strength)").level_ppb, 10);
+    eq(level("lead-juice-draft-2022", "Other single-strength juices and juice blends").level_ppb, 20); });
+  check("data: every level has an https source", function () { rows.forEach(function (r) { if (r.source_url.indexOf("https://") !== 0) throw new Error(r.key); }); });
+  check("analytes are Lead and Cadmium", function () { eq(LS.analytes(rows).join(","), "Lead,Cadmium"); });
+
+  check("classify: boundaries", function () {
+    eq(LS.classify(6.9, 7, 9), LS.BELOW); eq(LS.classify(7, 7, 9), LS.NEAR); eq(LS.classify(8.99, 7, 9), LS.NEAR); eq(LS.classify(9, 7, 9), LS.LIKELY); });
+  check("classify: lower above upper is rejected", function () { throws(function () { LS.classify(1, 9, 7); }); });
+
+  check("assess with cut-offs: below does not trigger confirmation", function () {
+    var a = LS.assess({ result: 4, level: 10, lower: 7, upper: 9 }); eq(a.cls, LS.BELOW); eq(a.confirm, false); eq(a.tone, "green"); eq(a.percent_of_level, 40); });
+  check("assess with cut-offs: near and likely both need confirmation", function () {
+    eq(LS.assess({ result: 8, level: 10, lower: 7, upper: 9 }).confirm, true); eq(LS.assess({ result: 8, level: 10, lower: 7, upper: 9 }).tone, "amber");
+    eq(LS.assess({ result: 12, level: 10, lower: 7, upper: 9 }).cls, LS.LIKELY); eq(LS.assess({ result: 12, level: 10, lower: 7, upper: 9 }).tone, "red"); });
+  check("assess without cut-offs never supports release", function () {
+    var low = LS.assess({ result: 2, level: 10, lower: null, upper: null }); eq(low.validated, false); eq(low.confirm, true); eq(low.cls, LS.UNVALIDATED);
+    var high = LS.assess({ result: 10, level: 10, lower: null, upper: null }); eq(high.confirm, true); eq(high.tone, "red"); });
+  check("assess: rejects one cut-off without the other", function () { throws(function () { LS.assess({ result: 5, level: 10, lower: 7, upper: null }); }); });
+  check("assess: rejects a lower cut-off above the action level", function () { throws(function () { LS.assess({ result: 5, level: 10, lower: 11, upper: 12 }); }); });
+  check("assess: rejects negative, missing or non-numeric results", function () {
+    throws(function () { LS.assess({ result: -1, level: 10, lower: null, upper: null }); });
+    throws(function () { LS.assess({ result: NaN, level: 10, lower: null, upper: null }); });
+    throws(function () { LS.assess({ result: null, level: 10, lower: null, upper: null }); }); });
+
+  check("csv: quoting and formula guard", function () {
+    eq(LS.csvCell('a,b'), '"a,b"'); eq(LS.csvCell('say "hi"'), '"say ""hi"""'); eq(LS.csvCell("=SUM(A1)"), "'=SUM(A1)"); eq(LS.csvCell(null), ""); });
+  check("csv: header and one row", function () {
+    var csv = LS.toCsv([{ lot_id: "L1", product: "Pear, puree", "class": LS.NEAR }]).split("\r\n");
+    eq(csv[0], LS.COLUMNS.join(",")); eq(csv.length, 3); if (csv[1].indexOf('"Pear, puree"') < 0) throw new Error("product not quoted"); });
+
+  // ---- record summary ----
+  check("csv reader: quotes, commas, line breaks, doubled quotes", function () {
+    var rows = LS.parseCsvRows('a,b\r\n"x,1","say ""hi"""\n"two\nlines",z\n');
+    eq(rows.length, 3); eq(rows[1][0], "x,1"); eq(rows[1][1], 'say "hi"'); eq(rows[2][0], "two\nlines"); eq(rows[2][1], "z"); });
+  check("csv reader: unfinished quote is an error", function () { throws(function () { LS.parseCsvRows('a,"b'); }); });
+  check("records: export and read back give the same values", function () {
+    var rec = { recorded_at: "2026-11-03 09:15", lot_id: "L-7", product: "Pear, puree", analyte: "Lead", "class": LS.NEAR, confirmation_needed: "yes", notes: "=SUM(A1)" };
+    var back = LS.parseRecords(LS.toCsv([rec]));
+    eq(back.length, 1); eq(back[0].product, "Pear, puree"); eq(back[0]["class"], LS.NEAR); eq(back[0].notes, "=SUM(A1)"); });
+  check("records: a file without the lotscreen columns is refused", function () { throws(function () { LS.parseRecords("a,b\n1,2\n"); }); });
+  check("summary: counts by class, product and month", function () {
+    function r(lot, product, cls, when, pct) { return { lot_id: lot, product: product, analyte: "Lead", "class": cls, confirmation_needed: cls === LS.BELOW ? "no" : "yes", recorded_at: when, percent_of_action_level: String(pct) }; }
+    var s = LS.summarise([r("1", "pear", LS.BELOW, "2026-10-02 08:00", 40), r("2", "pear", LS.NEAR, "2026-10-09 08:00", 88), r("3", "apple", LS.LIKELY, "2026-11-01 08:00", 130),
+                          r("4", "apple", LS.BELOW, "2026-11-02 08:00", 20), r("5", "apple", LS.NEAR, "2026-11-03 08:00", 91), r("6", "plum", "something else", "2026-11-04 08:00", 10)]);
+    eq(s.total, 5); eq(s.unreadable, 1); eq(s.flagged, 3); eq(s.flaggedPercent, 60); eq(s.confirm, 3);
+    eq(s.classes[LS.BELOW], 2); eq(s.classes[LS.NEAR], 2); eq(s.classes[LS.LIKELY], 1);
+    eq(s.byProduct[0].name, "apple"); eq(s.byProduct[0].flagged, 2); eq(s.byProduct[1].name, "pear");
+    eq(s.byMonth.length, 2); eq(s.byMonth[0].name, "2026-10"); eq(s.byMonth[1].total, 3);
+    eq(s.highest[0].lot_id, "3"); eq(s.highest[0].percent, 130); });
+  check("summary: empty record", function () { var s = LS.summarise([]); eq(s.total, 0); eq(s.flaggedPercent, 0); eq(s.highest.length, 0); });
+
+  document.getElementById("summary").textContent = pass + " passed, " + fail + " failed";
+  document.getElementById("summary").className = fail ? "bad" : "ok";
+  document.title = "lotscreen tests: " + (fail ? "FAIL " + fail : "PASS " + pass + "/" + pass);
+})();
+</script>
+</body>
+</html>
