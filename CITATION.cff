@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "lotscreen: a lot-screening worksheet for FDA action levels for lead and cadmium in foods for young children"
+type: software
+authors:
+  - family-names: Mumtaz
+    given-names: Bushra
+    affiliation: "Institute of Food Science and Technology, Bangladesh Council of Scientific and Industrial Research"
+version: 0.1.0
+license: MIT
+keywords:
+  - food safety
+  - action levels
+  - lead
+  - cadmium
+  - screening

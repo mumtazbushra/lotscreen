@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>lotscreen: lot-screening worksheet</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Lot-screening worksheet</h1>
+  <p>Compare a screening result for lead or cadmium with the FDA action level for the food category, and record what was done with the lot. To review the records you have exported, open the <a href="summary.html">record summary</a>.</p>
+</header>
+
+<p class="notice"><strong>Read this first.</strong> This page does arithmetic and keeps a record. It is not a test method, it is not an FDA tool, and it does not replace confirmation by the reference method (ICP-MS). Levels marked DRAFT are proposals. Levels were compiled on <span id="compiled"></span>; check the FDA source before relying on any value.</p>
+
+<main>
+<section class="card">
+  <h2>1. Food category and action level</h2>
+  <div class="grid">
+    <label>Element <select id="analyte"></select></label>
+    <label class="wide">Food category <select id="category"></select></label>
+  </div>
+  <dl class="facts">
+    <dt>Action level</dt><dd><span id="level" class="big"></span> <span id="status" class="badge"></span></dd>
+    <dt>Guidance</dt><dd id="guidance"></dd>
+    <dt>Applies to</dt><dd id="scope"></dd>
+    <dt>Source</dt><dd><a id="source" target="_blank" rel="noopener"></a></dd>
+  </dl>
+</section>
+
+<section class="card">
+  <h2>2. Lot and screening result</h2>
+  <div class="grid">
+    <label>Lot ID <input id="lot" autocomplete="off"></label>
+    <label>Product <input id="product" autocomplete="off"></label>
+    <label>Screening result (ppb) <input id="result" inputmode="decimal" autocomplete="off"></label>
+    <label>Screening method <input id="method" placeholder="for example GF-AAS" autocomplete="off"></label>
+    <label>Operator <input id="operator" autocomplete="off"></label>
+    <label>Notes <input id="notes" autocomplete="off"></label>
+  </div>
+  <h3>Validated cut-offs (optional)</h3>
+  <p class="hint">Enter the two cut-offs from <em>your own</em> validation of the screening method against the reference method for this food and element. Leave both empty if you have none: the page will then treat the result as information only.</p>
+  <div class="grid">
+    <label>Lower cut-off (ppb) <input id="lower" inputmode="decimal" autocomplete="off"></label>
+    <label>Upper cut-off (ppb) <input id="upper" inputmode="decimal" autocomplete="off"></label>
+  </div>
+  <p><button id="assess" class="primary">Assess result</button> <span id="error" class="error" role="alert"></span></p>
+  <div id="result-panel" class="panel" hidden>
+    <p id="headline" class="headline"></p>
+    <p id="detail"></p>
+    <p id="action"></p>
+    <button id="add">Add to record</button>
+  </div>
+</section>
+
+<section class="card">
+  <h2>3. Record <span id="count" class="count"></span></h2>
+  <p class="hint">Records are kept in this browser on this computer only. Export them to keep them.</p>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Recorded</th><th>Lot</th><th>Product</th><th>Element</th><th>Category</th><th>Level (ppb)</th><th>Result (ppb)</th><th>Class</th><th>Confirm?</th><th></th></tr></thead>
+    <tbody id="records"></tbody>
+  </table>
+  </div>
+  <p><button id="export">Export CSV</button> <button id="clear" class="link">Remove all records</button></p>
+</section>
+</main>
+
+<footer>
+  <p>lotscreen is free software under the MIT licence. Action levels are those of the U.S. Food and Drug Administration; this compilation is not an FDA publication.</p>
+</footer>
+
+<script src="data/action_levels.js"></script>
+<script src="logic.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

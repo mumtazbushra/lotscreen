@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>lotscreen: record summary</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Lot record summary</h1>
+  <p>Open a record file exported from the <a href="index.html">lot-screening worksheet</a> and see how many lots fell in each class, which products were flagged most often, and how many confirmations are owed.</p>
+</header>
+
+<p class="notice"><strong>Read this first.</strong> This page counts what is in the file. It does not judge whether a lot is safe, and it sends nothing anywhere: the file is read in this browser only.</p>
+
+<main>
+<section class="card">
+  <h2>1. Record file</h2>
+  <p><input type="file" id="file" accept=".csv,text/csv"> <button id="saved" class="link">Use the records saved in this browser</button></p>
+  <p id="error" class="error" role="alert"></p>
+</section>
+
+<section class="card" id="report" hidden>
+  <h2>2. Summary <span id="count" class="count"></span></h2>
+  <dl class="facts">
+    <dt>Lots recorded</dt><dd id="total" class="big"></dd>
+    <dt>Flagged (near or likely exceedance)</dt><dd id="flagged"></dd>
+    <dt>Confirmation needed</dt><dd id="confirm"></dd>
+    <dt>Rows not counted</dt><dd id="unreadable"></dd>
+  </dl>
+  <h3>By class</h3>
+  <div class="scroll"><table><thead><tr><th>Class</th><th>Lots</th><th>Share</th></tr></thead><tbody id="by-class"></tbody></table></div>
+  <h3>By element</h3>
+  <div class="scroll"><table><thead><tr><th>Element</th><th>Lots</th><th>Flagged</th></tr></thead><tbody id="by-analyte"></tbody></table></div>
+  <h3>By product, most flagged first</h3>
+  <div class="scroll"><table><thead><tr><th>Product</th><th>Lots</th><th>Flagged</th></tr></thead><tbody id="by-product"></tbody></table></div>
+  <h3>By month</h3>
+  <div class="scroll"><table><thead><tr><th>Month</th><th>Lots</th><th>Flagged</th></tr></thead><tbody id="by-month"></tbody></table></div>
+  <h3>Highest results against the action level</h3>
+  <div class="scroll"><table><thead><tr><th>Lot</th><th>Product</th><th>Element</th><th>% of action level</th><th>Class</th></tr></thead><tbody id="highest"></tbody></table></div>
+  <p><button id="print">Print this summary</button></p>
+</section>
+</main>
+
+<footer>
+  <p>lotscreen is free software under the MIT licence. This page is not an FDA tool.</p>
+</footer>
+
+<script src="logic.js"></script>
+<script src="summary.js"></script>
+</body>
+</html>

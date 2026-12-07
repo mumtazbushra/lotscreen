@@ -1,0 +1,22 @@
+image: python:3.12-slim
+
+stages:
+  - test
+  - deploy
+
+check-data:
+  stage: test
+  script:
+    - python tools/build_data.py
+
+# Publishes the worksheet with GitLab Pages from the default branch.
+pages:
+  stage: deploy
+  script:
+    - mkdir public
+    - cp -r index.html style.css app.js logic.js data docs public/
+  artifacts:
+    paths:
+      - public
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
